@@ -1,25 +1,41 @@
 import express, { Request, Response } from 'express';
-
+import { config } from './config';
+import helmet from 'helmet';
+import { AppDataSource } from './data-source';
+import logger from './config/logger';
+import { indexRouter } from './routes/index.route';
+import init from './init';
+import { authRotuer } from './routes/auth.route';
+import { errorHandler } from './middleware/error.middleware';
+import { reqLogger } from './middleware/req.middleware';
+import { corsMiddleware } from './middleware/cors.middleware';
 
 const app = express()
 
-app.get('/api/v1/auth/prueba', (req: Request, res: Response) => {
-    res.status(200).json({message: 'Hello from the auth service prueba'});
-});
+app.use(helmet());
+app.use(corsMiddleware);
 
-app.get('/api/v1/auth', (req: Request, res: Response) => {
-    res.status(200).json({message: 'Hello from the auth service'});
-});
+app.use(reqLogger);
+app.use(express.json());
 
-const startServer = () => {
-    try{
-        app.listen(process.env.PORT, () => {
-            console.log(`Auth service running on port ${process.env.PORT}`);
-        })
-    }catch(error) {
-        console.log(`Failed to start auth service server: `, error);
-        process.exit(1);
-    }
-}
+//routes
+app.use('/api/v1/auth', authRotuer);
+app.use('/api/v1/auth', indexRouter);
 
-startServer();
+//error handler
+app.use(errorHandler);
+
+//Database and server init
+AppDataSource.initialize()
+    .then(async () => {
+        await init();
+
+        const server = app.listen(config.PORT, () => {
+            logger.info(
+                `${config.SERVICE_NAME} is running on port ${config.PORT}`
+            );
+        });
+    })
+    .catch((err) => {
+        logger.error('Error during data source initialization', err);
+    });

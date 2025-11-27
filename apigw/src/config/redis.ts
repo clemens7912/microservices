@@ -41,7 +41,7 @@ class RedisClient {
         });
 
         RedisClient.instance.on('reconnecting', () => {
-            logger.info('Reconnectiing to Redis...');
+            logger.info('Reconnecting to Redis...');
         });
     }
 
